@@ -1,0 +1,54 @@
+{
+  "name": "saaspo-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that gives AI agents access to saaspo.com — the SaaS web design inspiration library. Search 3,000+ landing pages and 700+ sections by style, industry and section type, and pull screenshots straight into the agent's context.",
+  "type": "module",
+  "bin": {
+    "saaspo-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "data",
+    "skills"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "scrape": "tsx scripts/scrape.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "modelcontextprotocol",
+    "saaspo",
+    "design",
+    "landing-page",
+    "inspiration",
+    "web-design"
+  ],
+  "license": "MIT",
+  "author": "doziben <doziben@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/doziben/Saaspo-MCP.git"
+  },
+  "homepage": "https://github.com/doziben/Saaspo-MCP#readme",
+  "bugs": {
+    "url": "https://github.com/doziben/Saaspo-MCP/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "sharp": "^0.34.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "cheerio": "^1.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
