@@ -21,15 +21,10 @@ Coding agents produce visually average pages when they design from training data
 
 ## Install
 
-```bash
-npm install
-npm run build
-```
-
-Register with Claude Code:
+Register with Claude Code (no clone needed):
 
 ```bash
-claude mcp add saaspo -- node /path/to/saaspo-mcp/dist/index.js
+claude mcp add saaspo -- npx -y saaspo-mcp
 ```
 
 Or in any MCP client config:
@@ -38,11 +33,19 @@ Or in any MCP client config:
 {
   "mcpServers": {
     "saaspo": {
-      "command": "node",
-      "args": ["/path/to/saaspo-mcp/dist/index.js"]
+      "command": "npx",
+      "args": ["-y", "saaspo-mcp"]
     }
   }
 }
+```
+
+To hack on it from source instead:
+
+```bash
+git clone https://github.com/doziben/Saaspo-MCP.git && cd Saaspo-MCP
+npm install && npm run build
+claude mcp add saaspo -- node /path/to/Saaspo-MCP/dist/index.js
 ```
 
 ## The skill
@@ -50,7 +53,9 @@ Or in any MCP client config:
 `skills/saaspo-designer/SKILL.md` encodes the senior-designer workflow (brief → vocabulary → references → deconstruction → section plan → design tokens → implementation → self-critique). Install it for Claude Code:
 
 ```bash
-cp -r skills/saaspo-designer ~/.claude/skills/
+mkdir -p ~/.claude/skills/saaspo-designer
+curl -fsSL -o ~/.claude/skills/saaspo-designer/SKILL.md \
+  https://raw.githubusercontent.com/doziben/Saaspo-MCP/main/skills/saaspo-designer/SKILL.md
 ```
 
 Then just give the agent your copy: *"Design a landing page for my product with this copy — dark, technical, premium vibe."* The skill triggers, pulls references through the MCP, and designs from them.
