@@ -81,6 +81,22 @@ test("persists company deduplication, separate designs, sections, and progress a
   assert.equal(reopened.stats().pages, 2);
   assert.deepEqual(reopened.pending(), ["https://saaspo.com/pages/later"]);
   assert.deepEqual(reopened.pages().find((p) => p.slug === page.slug)!.fonts, ["Family, One", "Geist Mono", "Inter Variable"]);
+  const supplements = [
+    { slug: original.slug, fonts: ["Source Family"], dateAdded: "2025-04-22" },
+    { slug: page.slug, fonts: ["Older Family"], dateAdded: "2024-12-13", iconUrl: "https://cdn.example/older-logo.png" },
+  ];
+  for (let i = 0; i < 2; i++) reopened.seed(supplements, true);
+  const enriched = reopened.pages().find((p) => p.slug === original.slug)!;
+  assert.deepEqual(enriched.fonts, ["Source Family"]);
+  assert.equal(enriched.dateAdded, "2025-04-22");
+  assert.equal(enriched.domain, "example.com");
+  assert.equal(enriched.name, "Example");
+  assert.ok(!enriched.missingFields.includes("fonts"));
+  const preserved = reopened.pages().find((p) => p.slug === page.slug)!;
+  assert.deepEqual(preserved.fonts, ["Family, One", "Geist Mono", "Inter Variable"]);
+  assert.equal(preserved.dateAdded, "2026-12-01");
+  assert.equal(preserved.iconUrl, "https://cdn.example/logo.png?x=1&y=2");
+  assert.equal(preserved.screenshotDesktop, "https://cdn.example/desktop.png?a=1&b=2");
   const section = { slug: "example-hero", title: "Example Hero Section", company: "Example", sectionType: "Hero", tags: ["Slider"], screenshots: ["https://cdn.example/hero.png"] };
   reopened.enqueue(["https://saaspo.com/sections/example-hero"]);
   reopened.complete("https://saaspo.com/sections/example-hero", section);
@@ -144,8 +160,10 @@ test("saved-HTML CLI import is offline, repeatable, and exports enriched records
   for (let i = 0; i < 2; i++) execFileSync(process.execPath, [...args, "--html-dir", join(root, "saved")]);
   const output = execFileSync(process.execPath, [...args, "--export"], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   const pages = output.trim().split("\n").map((line) => JSON.parse(line));
-  assert.equal(pages.length, 3089);
+  assert.equal(pages.length, 3092);
   assert.deepEqual(pages.find((page) => page.slug === "example-landing-page-v2").fonts, ["Family, One", "Geist Mono", "Inter Variable"]);
+  assert.equal(pages.find((page) => page.slug === "0cred-landing-page").dateAdded, "2025-04-22");
+  assert.deepEqual(pages.find((page) => page.slug === "rayon-landing-page-v2").fonts, ["KMR Waldenburg Regular", "Geist Mono"]);
   const stats = JSON.parse(execFileSync(process.execPath, [...args, "--stats"], { encoding: "utf8" }));
   assert.equal(stats.sections, 733);
   assert.equal(stats.jobs[0].count, 1);
@@ -179,7 +197,12 @@ test("MCP exposes enriched records, searchable fonts and colors, and the bundled
   assert.equal(results.results[0].slug, "example-landing-page-v2");
   assert.equal((await call("search_pages", { fonts: ["Unknown"] })).totalMatches, 0);
   assert.equal((await call("search_pages", { colors: ["#1020AB00"] })).totalMatches, 0);
-  assert.equal((await call("search_pages")).totalMatches, 3089);
+  assert.equal((await call("search_pages")).totalMatches, 3092);
   assert.equal((await call("search_sections")).totalMatches, 733);
-  assert.equal((await call("get_design_vocabulary")).fonts["Geist Mono"], 1);
+  assert.equal((await call("get_design_vocabulary")).fonts["Geist Mono"], 3);
+  const cal = await call("get_page_details", { slug: "cal-com-landing-page-v4" });
+  assert.deepEqual(cal.fonts, ["calSans", "Segoe UI Variable Text"]);
+  assert.equal(cal.dateAdded, "2026-11-27");
+  assert.deepEqual(cal.colors, []);
+  assert.ok(cal.missingFields.includes("colors"));
 });

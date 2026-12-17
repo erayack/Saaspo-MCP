@@ -79,11 +79,28 @@ export class Directory {
     }
   }
 
-  seed(pages: PageInput[]): void {
+  seed(pages: PageInput[], fillMissing = false): void {
     this.transaction(() => {
+      const stored = fillMissing ? new Map(this.pages().map((page) => [page.sourceUrl, page])) : null;
       const exists = this.db.prepare("SELECT 1 FROM pages WHERE sourceUrl=?");
       for (const input of pages) {
-        const page = normalizePage(input);
+        let page = normalizePage(input);
+        if (stored) {
+          const current = stored.get(page.sourceUrl);
+          if (current) {
+            const merged = { ...current };
+            for (const key of Object.keys(page) as (keyof PageRecord)[]) {
+              const value = current[key];
+              if (value === null || value === "" || (Array.isArray(value) && !value.length)) {
+                Object.assign(merged, { [key]: page[key] });
+              }
+            }
+            page = normalizePage(merged);
+          }
+          this.save(page);
+          stored.set(page.sourceUrl, page);
+          continue;
+        }
         // An old bundled snapshot must never erase a freshly collected record.
         if (!exists.get(page.sourceUrl)) this.save(page);
       }

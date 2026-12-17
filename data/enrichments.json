@@ -1,0 +1,69 @@
+{
+  "observedAt": "2026-12-17",
+  "source": "SaaSpo reference pages returned by a cached page-text reader; cache capture times are unknown. This is not a live full-library crawl.",
+  "limitations": "The text reader does not expose color swatches or original logo/screenshot URLs. Those values are not inferred. Fonts and dates apply only to the exact reference URL, not every design from that company.",
+  "records": [
+    {
+      "slug": "0cred-landing-page",
+      "sourceUrl": "https://saaspo.com/pages/0cred-landing-page",
+      "dateAdded": "2025-04-22"
+    },
+    {
+      "slug": "11x-about-page",
+      "sourceUrl": "https://saaspo.com/pages/11x-about-page",
+      "dateAdded": "2024-12-13"
+    },
+    {
+      "slug": "cal-com-landing-page-v4",
+      "sourceUrl": "https://saaspo.com/pages/cal-com-landing-page-v4",
+      "company": "Cal.com",
+      "title": "Cal.com Landing Page",
+      "description": "Open Source Scheduling: Send a link and meet or build an entire marketplace for humans to connect",
+      "websiteUrl": "https://cal.com/?ref=saaspo.com",
+      "pageType": "Landing",
+      "industries": ["Calendar"],
+      "styles": ["Big Type"],
+      "stack": ["Next.js"],
+      "assets": ["Feature Abstracts", "UI", "Images"],
+      "fonts": ["calSans", "Segoe UI Variable Text"],
+      "dateAdded": "2026-11-27"
+    },
+    {
+      "slug": "rayon-landing-page-v2",
+      "sourceUrl": "https://saaspo.com/pages/rayon-landing-page-v2",
+      "company": "Rayon",
+      "title": "Rayon Landing Page",
+      "description": "The next generation CAD software for interior designers and architects",
+      "websiteUrl": "https://www.rayon.design/?ref=saaspo.com",
+      "pageType": "Landing",
+      "industries": ["Architecture", "Design"],
+      "styles": ["Colorful"],
+      "stack": ["Framer"],
+      "assets": ["Images"],
+      "fonts": ["KMR Waldenburg Regular", "Geist Mono"],
+      "dateAdded": "2026-11-27"
+    },
+    {
+      "slug": "baseten-landing-page-v2",
+      "sourceUrl": "https://saaspo.com/pages/baseten-landing-page-v2",
+      "company": "Baseten",
+      "title": "Baseten Landing Page",
+      "description": "Effortlessly serve optimized open source & custom models on the fastest, most reliable model delivery network",
+      "websiteUrl": "https://www.baseten.co/?ref=saaspo.com",
+      "pageType": "Landing",
+      "industries": ["AI", "Developer tools"],
+      "styles": ["Colorful", "Technical", "Big Type"],
+      "stack": ["Next.js"],
+      "assets": ["Animated", "Vector"],
+      "fonts": ["Geist Mono"],
+      "dateAdded": "2026-11-26"
+    }
+  ],
+  "evidence": [
+    { "slug": "0cred-landing-page", "dateAddedText": "22/04/2025" },
+    { "slug": "11x-about-page", "dateAddedText": "13/12/2024" },
+    { "slug": "cal-com-landing-page-v4", "fontsText": "calSans, Segoe UI Variable Text", "dateAddedText": "27/11/2026" },
+    { "slug": "rayon-landing-page-v2", "fontsText": "KMR Waldenburg Regular, Geist Mono", "dateAddedText": "27/11/2026" },
+    { "slug": "baseten-landing-page-v2", "fontsText": "Geist Mono", "dateAddedText": "26/11/2026" }
+  ]
+}

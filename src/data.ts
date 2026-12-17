@@ -23,6 +23,7 @@ function load<T>(file: string): T {
 
 const directory = new Directory(databasePath);
 directory.seed(load<PageInput[]>("pages.json"));
+directory.seed(load<{ records: PageInput[] }>("enrichments.json").records, true);
 directory.seedSections(load<SectionRecord[]>("sections.json"));
 export const pages = directory.pages();
 export const sections = directory.sections();

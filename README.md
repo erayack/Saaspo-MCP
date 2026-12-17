@@ -2,7 +2,7 @@
 
 An unofficial MCP server for a local SaaSpo design-reference directory. This checkout adds normalized SQLite storage, resumable collection, and metadata missing from the upstream extractor. It is not SaaSpo's official MCP or a live SaaSpo API.
 
-The bundled third-party snapshot contains **3,088 pages and 733 sections captured July 10, 2026**. It is not verified against today's live library. New extraction code does not retroactively fill fields absent from that snapshot.
+The bundled third-party snapshot contains **3,088 pages and 733 sections captured July 10, 2026**. Five cached SaaSpo references supply additional metadata, including three newer page versions, for **3,091 pages total**. This is a partial enrichment, not a current full-library export.
 
 ## Why
 
@@ -43,7 +43,7 @@ Or configure another MCP client to run the built server. The published `npx saas
 }
 ```
 
-The default database is `~/.local/share/saaspo-mcp/directory.sqlite`. Use a new database for this checkout; its schema differs from the earlier Python directory prototype. Startup seeds bundled pages and sections only when the reference is absent, so it cannot overwrite an enriched local record. MCP searches an in-memory view of SQLite loaded at startup; restart the MCP process after importing or collecting new data.
+The default database is `~/.local/share/saaspo-mcp/directory.sqlite`. Use a new database for this checkout; its schema differs from the earlier Python directory prototype. Startup seeds the original snapshot only when a reference is absent. Curated enrichment fills empty fields or adds new references, never overwriting populated local values. MCP searches an in-memory view of SQLite loaded at startup; restart the MCP process after importing or collecting new data.
 
 Run the offline checks:
 
@@ -65,7 +65,9 @@ Then just give the agent your copy: *"Design a landing page for my product with 
 
 ## Dataset
 
-The JSON files under `data/` remain the original upstream snapshot. SQLite stores companies by normalized domain, keeps separate page/version records by source URL, and indexes page types, metadata values, and their associations. Company normalization lowercases IDNA hostnames and removes a leading `www.` and trailing dot. Other subdomains remain distinct. Sections retain their supplied company labels; they are not linked to companies by guessed domains.
+The original JSON snapshot under `data/` remains unchanged. `data/enrichments.json` separately records source URLs, observed values, original date/font text, and the limitations of cached text retrieval. It adds Cal.com Landing V4, Rayon Landing V2, and Baseten Landing V2, with fonts and dates, plus dates for 0cred Landing and 11x About. Both the MCP server and CLI apply these additions automatically, including to existing databases. Fonts remain populated on only three pages and dates on five; the supplement contains no HEX values or logo URLs. These font values are not copied to other versions from the same company.
+
+SQLite stores companies by normalized domain, keeps separate page/version records by source URL, and indexes page types, metadata values, and their associations. Company normalization lowercases IDNA hostnames and removes a leading `www.` and trailing dot. Other subdomains remain distinct. Sections retain their supplied company labels; they are not linked to companies by guessed domains.
 
 Page records add `id`, `name` (with legacy `company` retained), `domain`, `sourceUrl`, `iconUrl`, `screenshotUrl`, `colors`, `fonts`, `dateAdded`, `publishedAt`, `lastUpdated`, `screenshotMobile`, and `missingFields`. **`stack` is now an array**; old bundled string values are converted on import. Existing tags, screenshot URLs, OG images, and sibling-page slugs are retained.
 

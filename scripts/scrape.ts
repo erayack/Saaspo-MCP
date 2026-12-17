@@ -117,6 +117,7 @@ async function main(): Promise<void> {
   const directory = new Directory(values.db!);
   try {
     directory.seed(JSON.parse(readFileSync(join(DATA_DIR, "pages.json"), "utf8")));
+    directory.seed(JSON.parse(readFileSync(join(DATA_DIR, "enrichments.json"), "utf8")).records, true);
     directory.seedSections(JSON.parse(readFileSync(join(DATA_DIR, "sections.json"), "utf8")));
     if (values.stats) console.log(JSON.stringify(directory.stats()));
     else if (values.export) {
