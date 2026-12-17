@@ -18,7 +18,7 @@ import { fetchScreenshot } from "./images.js";
 const server = new McpServer(
   { name: "saaspo", version: "0.1.0" },
   {
-    instructions: `Design inspiration from saaspo.com: ${meta.pages} real SaaS pages and ${meta.sections} individual sections, tagged by page type, style, industry, stack and section type, each with screenshots.
+    instructions: `Design references from saaspo.com: ${pages.length} pages and ${sections.length} sections. Bundled snapshot captured ${meta.scrapedAt}; local records may be newer. Missing metadata and screenshots remain empty.
 
 Recommended workflow when designing a page:
 1. get_design_vocabulary — learn the available styles/industries/section types, translate the user's vibe into filters.
@@ -38,6 +38,9 @@ function pageSummary(p: PageRecord) {
     styles: p.styles,
     industries: p.industries,
     stack: p.stack,
+    domain: p.domain,
+    colors: p.colors,
+    fonts: p.fonts,
     hasFullPageCapture: !!p.screenshotFullPage,
   };
 }
@@ -77,7 +80,7 @@ server.registerTool(
   {
     title: "Search pages",
     description:
-      "Search full SaaS pages (landing, pricing, about, …) by style, industry, page type, stack and free text. styles/assets must ALL match (use them to narrow, e.g. ['Dark Mode','Bento']); industries match ANY. Returns compact summaries — follow up with get_page_details and get_screenshot on the promising ones.",
+      "Search page references by style, industry, page type, stack, HEX colors, font families, or free text. styles/assets/colors/fonts require all supplied values; industries require any. Returns paginated summaries. Use get_page_details for full metadata and image URLs.",
     inputSchema: {
       query: z.string().optional().describe("Free text matched against company name, title and product description"),
       pageType: z.string().optional().describe("e.g. 'Landing', 'Pricing', 'About' — see get_design_vocabulary"),
@@ -85,18 +88,22 @@ server.registerTool(
       industries: z.array(z.string()).optional().describe("Industries, ANY may match, e.g. ['AI','Devtools']"),
       assets: z.array(z.string()).optional().describe("Illustration/asset styles, ALL must match, e.g. ['3D']"),
       stack: z.string().optional().describe("Tech stack, e.g. 'Next.js', 'Webflow', 'Framer'"),
+      colors: z.array(z.string().regex(/^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i)).optional().describe("Exact HEX values, case-insensitive; #fff and #ffffff are distinct stored values"),
+      fonts: z.array(z.string()).optional().describe("Font family names, case-insensitive, e.g. ['Geist Mono']"),
       limit: z.number().int().min(1).max(50).default(12),
       offset: z.number().int().min(0).default(0),
     },
   },
-  async ({ query, pageType, styles, industries, assets, stack, limit, offset }) => {
+  async ({ query, pageType, styles, industries, assets, stack, colors, fonts, limit, offset }) => {
     const q = query ? norm(query) : null;
     const matches = pages.filter((p) => {
       if (pageType && norm(p.pageType ?? "") !== norm(pageType)) return false;
       if (styles?.length && !hasAll(p.styles, styles)) return false;
       if (industries?.length && !hasAny(p.industries, industries)) return false;
       if (assets?.length && !hasAll(p.assets, assets)) return false;
-      if (stack && norm(p.stack ?? "") !== norm(stack)) return false;
+      if (stack && !p.stack.some((value) => norm(value) === norm(stack))) return false;
+      if (colors?.length && !colors.every((value) => p.colors.some((color) => color.toLowerCase() === value.toLowerCase()))) return false;
+      if (fonts?.length && !fonts.every((value) => p.fonts.some((font) => font.toLowerCase() === value.toLowerCase()))) return false;
       if (q && !norm(p.company + " " + p.title + " " + p.description).includes(q)) return false;
       return true;
     });
@@ -143,7 +150,7 @@ server.registerTool(
   {
     title: "Get page details",
     description:
-      "Full record for one page: live website URL, all tags, screenshot variants, the company's other pages in the library, and any individually-captured sections from the same company.",
+      "Returns a page's source URL, company domain, tags, exact HEX colors, font families, logo URL, dates, missingFields, and original screenshot URLs. Unknown fields stay null or empty. Section associations use company-name matching and are not verified ownership links.",
     inputSchema: { slug: z.string().describe("Page slug from search_pages, e.g. 'adaline-landing-page'") },
   },
   async ({ slug }) => {
@@ -154,6 +161,7 @@ server.registerTool(
       ...p,
       screenshots: {
         desktop: p.screenshotDesktop ? { variant: "desktop" } : null,
+        mobile: p.screenshotMobile ? { variant: "mobile" } : null,
         fullPage: p.screenshotFullPage
           ? { variant: "full", note: "Tall full-page capture; fetched in segments" }
           : null,
@@ -188,10 +196,10 @@ server.registerTool(
   {
     title: "Get screenshot",
     description:
-      "Returns the actual screenshot image of a page or section so you can SEE the design. For pages choose a variant: 'desktop' (above-the-fold, default), 'full' (entire page top to bottom — tall, delivered in segments; iterate the segment parameter to walk down the page), or 'og' (social image). Section slugs return the section capture. Always view references before designing from them.",
+      "Fetches a stored screenshot URL and returns the image. Choose desktop, mobile, full, or og; tall images arrive in vertical segments. Older bundled records retain upstream variant labels, which were not independently verified. Section slugs return section captures.",
     inputSchema: {
       slug: z.string().describe("A page slug or a section slug"),
-      variant: z.enum(["desktop", "full", "og"]).default("desktop").describe("Pages only; ignored for sections"),
+      variant: z.enum(["desktop", "mobile", "full", "og"]).default("desktop").describe("Pages only; ignored for sections"),
       segment: z.number().int().min(0).default(0).describe("For tall captures: which vertical segment (0 = top)"),
       index: z.number().int().min(0).default(0).describe("Sections only: which capture (some have desktop + mobile)"),
     },
@@ -203,10 +211,10 @@ server.registerTool(
     const section = sectionBySlug.get(slug);
     if (page) {
       url =
-        variant === "full" ? page.screenshotFullPage : variant === "og" ? page.ogImage : page.screenshotDesktop;
+        variant === "full" ? page.screenshotFullPage : variant === "mobile" ? page.screenshotMobile : variant === "og" ? page.ogImage : page.screenshotDesktop;
       label = `${page.title} (${variant})`;
       if (!url)
-        return json({ error: `No '${variant}' capture for ${slug}. Available: ${["desktop", "full", "og"].filter((v) => (v === "full" ? page.screenshotFullPage : v === "og" ? page.ogImage : page.screenshotDesktop)).join(", ")}` });
+        return json({ error: `No '${variant}' capture for ${slug}. Available: ${["desktop", "mobile", "full", "og"].filter((v) => (v === "full" ? page.screenshotFullPage : v === "mobile" ? page.screenshotMobile : v === "og" ? page.ogImage : page.screenshotDesktop)).join(", ")}` });
     } else if (section) {
       url = section.screenshots[Math.min(index, section.screenshots.length - 1)] ?? null;
       label = section.title;

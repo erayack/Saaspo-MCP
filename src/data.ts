@@ -1,32 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-
-export interface PageRecord {
-  slug: string;
-  title: string;
-  company: string;
-  description: string;
-  websiteUrl: string | null;
-  pageType: string | null;
-  industries: string[];
-  styles: string[];
-  assets: string[];
-  stack: string | null;
-  screenshotDesktop: string | null;
-  screenshotFullPage: string | null;
-  ogImage: string | null;
-  otherPages: string[];
-}
-
-export interface SectionRecord {
-  slug: string;
-  title: string;
-  company: string;
-  sectionType: string | null;
-  tags: string[];
-  screenshots: string[];
-}
+import { Directory, databasePath } from "./store.js";
+import type { PageInput, SectionRecord } from "./records.js";
+export type { PageRecord, SectionRecord } from "./records.js";
 
 export interface Taxonomies {
   pageTypes: Record<string, number>;
@@ -44,9 +21,29 @@ function load<T>(file: string): T {
   return JSON.parse(readFileSync(join(DATA_DIR, file), "utf8")) as T;
 }
 
-export const pages = load<PageRecord[]>("pages.json");
-export const sections = load<SectionRecord[]>("sections.json");
-export const taxonomies = load<Taxonomies>("taxonomies.json");
+const directory = new Directory(databasePath);
+directory.seed(load<PageInput[]>("pages.json"));
+directory.seedSections(load<SectionRecord[]>("sections.json"));
+export const pages = directory.pages();
+export const sections = directory.sections();
+directory.close();
+const count = (values: string[][]) => {
+  const result = new Map<string, number>();
+  for (const value of values.flat()) result.set(value, (result.get(value) || 0) + 1);
+  return Object.fromEntries(result);
+};
+export const taxonomies = {
+  ...load<Taxonomies>("taxonomies.json"),
+  pageTypes: count(pages.map((p) => p.pageType ? [p.pageType] : [])),
+  styles: count(pages.map((p) => p.styles)),
+  industries: count(pages.map((p) => p.industries)),
+  assets: count(pages.map((p) => p.assets)),
+  stacks: count(pages.map((p) => p.stack)),
+  colors: count(pages.map((p) => p.colors)),
+  fonts: count(pages.map((p) => p.fonts)),
+  sectionTypes: count(sections.map((s) => s.sectionType ? [s.sectionType] : [])),
+  sectionTags: count(sections.map((s) => s.tags)),
+};
 export const meta = load<{ scrapedAt: string; pages: number; sections: number }>("meta.json");
 
 export const pageBySlug = new Map(pages.map((p) => [p.slug, p]));
